@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Megaformer Studios — Org Chart</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background: #f8f7f4;
+    color: #1a1a1a;
+    padding: 32px 24px 48px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+  .header p {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 20px;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #555;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Layout ── */
+  .chart { max-width: 900px; margin: 0 auto; }
+
+  /* ── Stem label ── */
+  .stem-label {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #bbb;
+    margin: 28px 0 12px;
+  }
+  .stem-label.first { margin-top: 0; }
+
+  /* ── Card ── */
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-align: center;
+    cursor: pointer;
+    border: 1px solid #e8e8e4;
+    border-top-width: 3px;
+    transition: box-shadow 0.15s, transform 0.1s;
+    position: relative;
+    user-select: none;
+  }
+  .card:hover {
+    box-shadow: 0 4px 18px rgba(0,0,0,0.1);
+    transform: translateY(-1px);
+  }
+  .card:active { transform: translateY(0); }
+
+  .card-title  { font-size: 13px; font-weight: 700; color: #1a1a1a; line-height: 1.3; }
+  .card-sub    { font-size: 11px; color: #777; margin-top: 3px; line-height: 1.4; }
+  .card-name   { font-size: 11px; color: #aaa; margin-top: 2px; font-style: italic; }
+  .badge {
+    display: inline-block;
+    font-size: 10px; font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    margin-top: 7px;
+  }
+
+  /* ── Tier row ── */
+  .tier {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .tier .card { flex: 1; min-width: 160px; max-width: 340px; }
+
+  /* ── Centred single card ── */
+  .center-card { display: flex; justify-content: center; }
+  .center-card .card { width: 280px; }
+
+  /* ── Connector ── */
+  .connector {
+    display: flex;
+    justify-content: center;
+    margin: 2px 0;
+  }
+  .connector-line {
+    width: 1px;
+    height: 28px;
+    background: #ccc;
+  }
+
+  /* ── Branch connector (one line splits to two) ── */
+  .branch {
+    display: flex;
+    justify-content: center;
+    margin: 2px 0;
+    position: relative;
+    height: 28px;
+  }
+  .branch svg {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    overflow: visible;
+  }
+
+  /* ── Trainer row ── */
+  .trainer-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .trainer-card {
+    background: #fff;
+    border: 1px solid #e8e8e4;
+    border-top: 2px solid #993C1D;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.1s;
+    flex: 1;
+    min-width: 110px;
+    max-width: 160px;
+  }
+  .trainer-card:hover { box-shadow: 0 3px 12px rgba(0,0,0,0.09); transform: translateY(-1px); }
+  .trainer-card .card-title { font-size: 12px; color: #993C1D; }
+  .trainer-card .card-sub   { font-size: 10px; color: #aaa; margin-top: 2px; }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px dashed #ddd;
+    margin: 32px 0;
+  }
+
+  /* ── Popup overlay ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .overlay.active { display: flex; }
+
+  .popup {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px 30px;
+    max-width: 460px;
+    width: 100%;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    animation: popIn 0.18s ease;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.94) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .popup-accent {
+    height: 4px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+  .popup h2 {
+    font-size: 17px; font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+  .popup .popup-subtitle {
+    font-size: 13px; color: #888;
+    margin-bottom: 14px;
+  }
+  .popup p {
+    font-size: 13px; color: #444;
+    line-height: 1.7;
+    margin-bottom: 10px;
+  }
+  .popup p:last-of-type { margin-bottom: 0; }
+
+  .popup-tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-top: 14px;
+  }
+
+  .popup-close {
+    position: absolute;
+    top: 14px; right: 16px;
+    background: none; border: none;
+    font-size: 20px; color: #bbb;
+    cursor: pointer; line-height: 1;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: background 0.1s, color 0.1s;
+  }
+  .popup-close:hover { background: #f0f0ec; color: #555; }
+
+  /* ── Footer note ── */
+  .footnote {
+    text-align: center;
+    font-size: 11px;
+    color: #bbb;
+    margin-top: 36px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<div class="header">
+  <h1>Megaformer Studios</h1>
+  <p>Organizational Chart — click any role for details</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#993556"></div>Danielle — Operations</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#534AB7"></div>Max — Talent</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#0F6E56"></div>Regional leadership</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#185FA5"></div>Area management</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#854F0B"></div>Studio operations</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#993C1D"></div>Instructors</div>
+  </div>
+</div>
+
+<div class="chart">
+
+  <!-- ══ OPERATIONS STEM ═════════════════════════════════════════════════════ -->
+  <div class="stem-label first">Operations Stem</div>
+
+  <div class="center-card">
+    <div class="card" style="border-top-color:#993556;" onclick="openPopup('danielle')">
+      <div class="card-title">Danielle</div>
+      <div class="card-sub">Co-Owner</div>
+      <span class="badge" style="background:#FBEAF0;color:#993556;">Operations oversight</span>
+    </div>
+  </div>
+
+  <div class="connector"><div class="connector-line"></div></div>
+  <div class="stem-label" style="margin-top:0;margin-bottom:10px;">Regional Leadership</div>
+
+  <div class="tier">
+    <div class="card" style="border-top-color:#0F6E56;" onclick="openPopup('regional')">
+      <div class="card-title">Regional Director</div>
+      <div class="card-sub">Sales &amp; Operations</div>
+      <div class="card-name">Caitlin</div>
+      <span class="badge" style="background:#E1F5EE;color:#0F6E56;">5–10 locations</span>
+    </div>
+    <div class="card" style="border-top-color:#0F6E56;" onclick="openPopup('marketing')">
+      <div class="card-title">Marketing Manager</div>
+      <div class="card-sub">Brand, digital &amp; paid media</div>
+      <div class="card-name">Emily</div>
+      <span class="badge" style="background:#E1F5EE;color:#0F6E56;">Remote</span>
+    </div>
+  </div>
+
+  <div class="connector"><div class="connector-line"></div></div>
+  <div class="stem-label" style="margin-top:0;margin-bottom:10px;">Area Management</div>
+
+  <div class="center-card">
+    <div class="card" style="border-top-color:#185FA5;" onclick="openPopup('area-manager')">
+      <div class="card-title">Area Manager</div>
+      <div class="card-sub">Studio performance &amp; revenue</div>
+      <span class="badge" style="background:#E6F1FB;color:#185FA5;">3–5 locations</span>
+    </div>
+  </div>
+
+  <div class="connector"><div class="connector-line"></div></div>
+  <div class="stem-label" style="margin-top:0;margin-bottom:10px;">Studio Operations</div>
+
+  <div class="center-card">
+    <div class="card" style="border-top-color:#854F0B;" onclick="openPopup('front-desk')">
+      <div class="card-title">Front Desk</div>
+      <div class="card-sub">Client experience &amp; check-in</div>
+      <span class="badge" style="background:#FAEEDA;color:#854F0B;">Per location</span>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ══ TALENT STEM ══════════════════════════════════════════════════════════ -->
+  <div class="stem-label">Talent Stem</div>
+
+  <div class="center-card">
+    <div class="card" style="border-top-color:#534AB7;" onclick="openPopup('max')">
+      <div class="card-title">Max</div>
+      <div class="card-sub">Co-Owner</div>
+      <span class="badge" style="background:#EEEDFE;color:#534AB7;">Talent oversight</span>
+    </div>
+  </div>
+
+  <div class="connector"><div class="connector-line"></div></div>
+  <div class="stem-label" style="margin-top:0;margin-bottom:10px;">Area Management</div>
+
+  <div class="center-card">
+    <div class="card" style="border-top-color:#185FA5;" onclick="openPopup('adt')">
+      <div class="card-title">Area Director of Talent</div>
+      <div class="card-sub">Instructor dev &amp; performance</div>
+      <div class="card-name">David Petruzzi</div>
+      <span class="badge" style="background:#E6F1FB;color:#185FA5;">5 locations</span>
+    </div>
+  </div>
+
+  <div class="connector"><div class="connector-line"></div></div>
+  <div class="stem-label" style="margin-top:0;margin-bottom:10px;">Instructors</div>
+
+  <div class="trainer-row">
+    <div class="trainer-card" onclick="openPopup('t1')">
+      <div class="card-title">Novice Trainer</div>
+      <div class="card-sub">T1 · 0–6 months</div>
+    </div>
+    <div class="trainer-card" onclick="openPopup('t2')">
+      <div class="card-title">Trainer</div>
+      <div class="card-sub">T2 · 6+ months</div>
+    </div>
+    <div class="trainer-card" onclick="openPopup('t3')">
+      <div class="card-title">Senior Trainer</div>
+      <div class="card-sub">T3 · 2+ years</div>
+    </div>
+    <div class="trainer-card" onclick="openPopup('t4')">
+      <div class="card-title">Lead Trainer</div>
+      <div class="card-sub">T4 · 3+ years</div>
+    </div>
+    <div class="trainer-card" onclick="openPopup('t5')">
+      <div class="card-title">Master Trainer</div>
+      <div class="card-sub">T5 · 5+ years</div>
+    </div>
+  </div>
+
+  <p class="footnote">
+    Instructor advancement requires 85%+ of next-level qualities · Final designation at leadership discretion<br>
+    Megaformer Studios · Organizational Chart · Confidential
+  </p>
+
+</div>
+
+<!-- ── Popup overlay ──────────────────────────────────────────────────────── -->
+<div class="overlay" id="overlay" onclick="closeOnOverlay(event)">
+  <div class="popup" id="popup">
+    <button class="popup-close" onclick="closePopup()">&#x2715;</button>
+    <div class="popup-accent" id="popup-accent"></div>
+    <h2 id="popup-title"></h2>
+    <div class="popup-subtitle" id="popup-subtitle"></div>
+    <div id="popup-body"></div>
+    <div><span class="popup-tag" id="popup-tag"></span></div>
+  </div>
+</div>
+
+<script>
+const data = {
+  danielle: {
+    color: "#993556", bg: "#FBEAF0",
+    title: "Danielle",
+    subtitle: "Co-Owner — Operations",
+    body: `<p>Danielle oversees all operational aspects of Megaformer Studios across all locations — including regional sales, marketing, area management, and the front desk team.</p>
+           <p>She is the primary point of accountability for membership growth, brand consistency, revenue performance, and the day-to-day client experience.</p>`,
+    tag: "All locations", tagBg: "#FBEAF0", tagColor: "#993556",
+  },
+  regional: {
+    color: "#0F6E56", bg: "#E1F5EE",
+    title: "Regional Director of Sales & Operations",
+    subtitle: "Caitlin",
+    body: `<p>Oversees 5–10 Megaformer studio locations. Drives membership growth, SOP compliance, and KPI tracking across the region. Leads and supports area management and front desk teams.</p>
+           <p>Responsible for regional performance reporting directly to Danielle. Base salary $65k–$95k + up to $15k performance bonus.</p>`,
+    tag: "5–10 locations", tagBg: "#E1F5EE", tagColor: "#0F6E56",
+  },
+  marketing: {
+    color: "#0F6E56", bg: "#E1F5EE",
+    title: "Marketing Manager",
+    subtitle: "Emily — Remote",
+    body: `<p>Manages all organic and paid social media, advertising campaigns, content calendars, and brand consistency across all Megaformer studio locations.</p>
+           <p>Works closely with Danielle and the Regional Director to align marketing activity with enrollment and retention goals.</p>`,
+    tag: "Remote", tagBg: "#E1F5EE", tagColor: "#0F6E56",
+  },
+  "area-manager": {
+    color: "#185FA5", bg: "#E6F1FB",
+    title: "Area Manager",
+    subtitle: "Studio performance & revenue",
+    body: `<p>Oversees 3–5 studio locations. Drives membership growth, revenue metrics, events and promotions, and maintains brand standards across studios.</p>
+           <p>Directly manages Front Desk staff and is responsible for day-to-day operational excellence at each location. Base salary $65k–$80k + up to $10k bonus.</p>`,
+    tag: "3–5 locations", tagBg: "#E6F1FB", tagColor: "#185FA5",
+  },
+  "front-desk": {
+    color: "#854F0B", bg: "#FAEEDA",
+    title: "Front Desk",
+    subtitle: "Client experience & check-in",
+    body: `<p>Delivers the client-facing studio experience at each location. Handles check-in, member queries, scheduling, product sales, and day-to-day studio upkeep.</p>
+           <p>Reports directly to the Area Manager and is the first point of contact for every client who walks through the door.</p>`,
+    tag: "Per location", tagBg: "#FAEEDA", tagColor: "#854F0B",
+  },
+  max: {
+    color: "#534AB7", bg: "#EEEDFE",
+    title: "Max",
+    subtitle: "Co-Owner — Talent",
+    body: `<p>Max oversees the entire talent stem — instructor quality, development pathways, certifications, and performance standards across all Megaformer locations.</p>
+           <p>Works directly with the Area Director of Talent to ensure instructor excellence and the integrity of the Megaformer training methodology.</p>`,
+    tag: "Talent oversight", tagBg: "#EEEDFE", tagColor: "#534AB7",
+  },
+  adt: {
+    color: "#185FA5", bg: "#E6F1FB",
+    title: "Area Director of Talent",
+    subtitle: "David Petruzzi",
+    body: `<p>Oversees instructor development, performance evaluations, scheduling, and trainer pathway progression across 5 Megaformer locations.</p>
+           <p>Leads ongoing education initiatives, recruitment of training talent, and annual compensation evaluations. Reports to Max.</p>`,
+    tag: "5 locations", tagBg: "#E6F1FB", tagColor: "#185FA5",
+  },
+  t1: {
+    color: "#993C1D", bg: "#FAECE7",
+    title: "Novice Trainer",
+    subtitle: "T1 · 0–6 months",
+    body: `<p>Recently certified (Lagree L1). Completing a 6-month onboarding and development program. Building class management skills and working toward threshold KPIs.</p>
+           <p>Requires close mentorship and regular feedback from the Area Director of Talent. Starting rate approximately $30/hr.</p>`,
+    tag: "Lagree L1 certified", tagBg: "#FAECE7", tagColor: "#993C1D",
+  },
+  t2: {
+    color: "#993C1D", bg: "#FAECE7",
+    title: "Trainer",
+    subtitle: "T2 · 6+ months",
+    body: `<p>Clear, consistent delivery. Building client retention and class following. Anatomy coursework in progress. Meeting threshold KPIs with growing regularity.</p>
+           <p>Demonstrates reliability and a commitment to the Megaformer brand standards in every class.</p>`,
+    tag: "Threshold KPI", tagBg: "#FAECE7", tagColor: "#993C1D",
+  },
+  t3: {
+    color: "#993C1D", bg: "#FAECE7",
+    title: "Senior Trainer",
+    subtitle: "T3 · 2+ years",
+    body: `<p>2+ years of teaching experience. On the Lagree L2 certification pathway. Consistently sustains 11+ students per class and has built a loyal client following.</p>
+           <p>Meeting target KPIs. Considered a reliable, established member of the instructor team.</p>`,
+    tag: "Target KPI", tagBg: "#FAECE7", tagColor: "#993C1D",
+  },
+  t4: {
+    color: "#993C1D", bg: "#FAECE7",
+    title: "Lead Trainer",
+    subtitle: "T4 · 3+ years",
+    body: `<p>3+ years of experience. Has apprenticed with a Level 4 teacher. Coaches 3D movement principles, leads workshops, and creates structured training programs (25–100 hours).</p>
+           <p>Meeting stretch KPIs. A mentor figure within the instructor community at their location.</p>`,
+    tag: "Stretch KPI", tagBg: "#FAECE7", tagColor: "#993C1D",
+  },
+  t5: {
+    color: "#993C1D", bg: "#FAECE7",
+    title: "Master Trainer",
+    subtitle: "T5 · 5+ years",
+    body: `<p>5+ years of experience with master-level certification. Recognised for mastery, humility, and meaningful community impact within the studio.</p>
+           <p>Develops advanced training programs, actively mentors other instructors, and is a key steward of Megaformer culture and methodology.</p>`,
+    tag: "Master certified", tagBg: "#FAECE7", tagColor: "#993C1D",
+  },
+};
+
+function openPopup(id) {
+  const d = data[id];
+  if (!d) return;
+  document.getElementById('popup-accent').style.background = d.color;
+  document.getElementById('popup-title').textContent = d.title;
+  document.getElementById('popup-subtitle').textContent = d.subtitle;
+  document.getElementById('popup-body').innerHTML = d.body;
+  const tag = document.getElementById('popup-tag');
+  tag.textContent = d.tag;
+  tag.style.background = d.tagBg;
+  tag.style.color = d.tagColor;
+  document.getElementById('overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePopup() {
+  document.getElementById('overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function closeOnOverlay(e) {
+  if (e.target === document.getElementById('overlay')) closePopup();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
+</script>
+</body>
+</html>
